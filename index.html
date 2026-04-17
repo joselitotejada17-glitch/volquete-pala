@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Control de Volquetes</title>
+
+<style>
+body {
+  font-family: Arial;
+  text-align: center;
+  background: #111;
+  color: #fff;
+  margin-top: 40px;
+}
+
+#clock {
+  font-size: 50px;
+  margin: 20px;
+}
+
+button {
+  padding: 10px 15px;
+  margin: 5px;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.arribo { background: #3498db; }
+.acula { background: #f39c12; }
+.carga { background: #2ecc71; }
+.salida { background: #9b59b6; }
+.export { background: #27ae60; }
+.clear { background: #e74c3c; }
+
+ul {
+  list-style: none;
+  padding: 0;
+  max-width: 400px;
+  margin: auto;
+}
+
+li {
+  background: #222;
+  margin: 5px;
+  padding: 10px;
+  border-radius: 8px;
+}
+</style>
+
+</head>
+<body>
+
+<h1>🚛 Control de Volquetes</h1>
+
+<div id="clock">00:00:00</div>
+
+<!-- BOTONES -->
+<button class="arribo" onclick="saveTime('Arribo a cola')">🚛 Arribo a cola</button>
+<button class="acula" onclick="saveTime('Inicio de aculatamiento')">⛏️ Inicio de aculatamiento</button>
+<button class="carga" onclick="saveTime('Inicio de carga')">✅ Inicio de carga</button>
+<button class="salida" onclick="saveTime('Salida')">🔁 Salida</button>
+
+<br>
+
+<button class="export" onclick="exportToCSV()">📊 Exportar a Excel</button>
+<button class="clear" onclick="clearTimes()">🗑️ Borrar registros</button>
+
+<h2>📋 Registros</h2>
+<ul id="list"></ul>
+
+<script>
+// ⏰ RELOJ EN TIEMPO REAL
+function updateClock(){
+  let now = new Date();
+  let hrs = String(now.getHours()).padStart(2,'0');
+  let mins = String(now.getMinutes()).padStart(2,'0');
+  let secs = String(now.getSeconds()).padStart(2,'0');
+  document.getElementById("clock").innerText = `${hrs}:${mins}:${secs}`;
+}
+
+setInterval(updateClock, 1000);
+updateClock();
+
+// 💾 GUARDAR REGISTRO
+function saveTime(tipo){
+  let codigo = prompt("Ingresa código del volquete:");
+  if(!codigo) return;
+
+  let now = new Date();
+  let time = now.toLocaleTimeString();
+
+  let data = JSON.parse(localStorage.getItem("times")) || [];
+
+  data.push({
+    codigo: codigo,
+    tipo: tipo,
+    hora: time
+  });
+
+  localStorage.setItem("times", JSON.stringify(data));
+  render();
+}
+
+// 📋 MOSTRAR REGISTROS
+function render(){
+  let data = JSON.parse(localStorage.getItem("times")) || [];
+  let list = document.getElementById("list");
+  list.innerHTML = "";
+
+  data.forEach((item)=>{
+    let li = document.createElement("li");
+    li.textContent = `${item.codigo} | ${item.tipo} | ${item.hora}`;
+    list.appendChild(li);
+  });
+}
+
+// 🗑️ BORRAR
+function clearTimes(){
+  localStorage.removeItem("times");
+  render();
+}
+
+// 📊 EXPORTAR A EXCEL
+function exportToCSV() {
+  let data = JSON.parse(localStorage.getItem("times")) || [];
+
+  let grupos = {};
+
+  // agrupar por volquete
+  data.forEach(item => {
+    if(!grupos[item.codigo]){
+      grupos[item.codigo] = [];
+    }
+    grupos[item.codigo].push(item.hora);
+  });
+
+  let csv = "Volquete,Arribo,Aculatamiento,Carga,Salida\n";
+
+  for(let codigo in grupos){
+    let tiempos = grupos[codigo];
+
+    for(let i = 0; i < tiempos.length; i += 4){
+      let fila = tiempos.slice(i, i+4);
+      csv += codigo + "," + fila.join(",") + "\n";
+    }
+  }
+
+  let blob = new Blob([csv], { type: "text/csv" });
+  let url = window.URL.createObjectURL(blob);
+
+  let a = document.createElement("a");
+  a.href = url;
+  a.download = "tiempos_volquetes.csv";
+  a.click();
+}
+
+// cargar al inicio
+render();
+</script>
+
+</body>
+</html>
